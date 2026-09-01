@@ -5,6 +5,7 @@ import analysisRouter from './routes/analysis.js'
 import intakeRouter from './routes/intake.js'
 import profileRouter from './routes/profile.js'
 
+dotenv.config({ path: new URL('../.env', import.meta.url), override: false })
 dotenv.config({ path: new URL('./.env', import.meta.url), override: false })
 
 const app = express()

@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { requireAuth } from '../middleware/requireAuth.js'
+import { getLocalIntakeSnapshot, upsertLocalJobDescription, upsertLocalResume } from '../lib/localStore.js'
 
 const router = Router()
 const maxResumeLength = 100000
@@ -8,6 +9,10 @@ const maxJobDescriptionLength = 50000
 router.use(requireAuth)
 
 router.get('/', async (request, response) => {
+  if (request.auth.mode === 'local') {
+    return response.json(getLocalIntakeSnapshot(request.auth.user.id))
+  }
+
   const [resumeResult, jobResult] = await Promise.all([
     request.auth.client
       .from('candidate_documents')
@@ -53,6 +58,20 @@ router.patch('/', async (request, response) => {
     return response.status(422).json({
       error: { code: 'JOB_DESCRIPTION_INVALID', message: 'Job description must be between 80 and 50,000 characters.' },
     })
+  }
+
+  if (request.auth.mode === 'local') {
+    const nextResume = hasResume ? upsertLocalResume(request.auth.user.id, {
+      content: resumeContent.trim(),
+      analysis_status: 'pending',
+    }) : undefined
+    const nextJobDescription = hasJobDescription ? upsertLocalJobDescription(request.auth.user.id, {
+      title: typeof jobTitle === 'string' ? jobTitle.trim().slice(0, 160) || null : null,
+      content: jobDescription.trim(),
+      analysis_status: 'pending',
+    }) : undefined
+
+    return response.json({ saved: true, resume: nextResume, jobDescription: nextJobDescription })
   }
 
   const writes = []

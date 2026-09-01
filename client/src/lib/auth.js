@@ -29,7 +29,7 @@ export const localAuth = {
   getSession() {
     return Promise.resolve({ data: { session: getLocalUser() }, error: null })
   },
-  signInWithPassword({ email }) {
+  signInWithPassword({ email, password }) {
     const session = {
       access_token: 'local-development-token',
       user: { id: 'local-user', email },
@@ -37,8 +37,8 @@ export const localAuth = {
     window.localStorage.setItem(LOCAL_SESSION_KEY, JSON.stringify(session))
     return Promise.resolve({ data: { session, user: session.user }, error: null })
   },
-  signUp({ email }) {
-    return this.signInWithPassword({ email })
+  signUp({ email, password }) {
+    return this.signInWithPassword({ email, password })
   },
   signOut() {
     window.localStorage.removeItem(LOCAL_SESSION_KEY)
@@ -49,4 +49,22 @@ export const localAuth = {
   },
 }
 
-export const authClient = supabase ?? localAuth
+export const authClient = hasSupabaseConfig
+  ? {
+      async getSession() {
+        return supabase.auth.getSession()
+      },
+      async signInWithPassword({ email, password }) {
+        return supabase.auth.signInWithPassword({ email, password })
+      },
+      async signUp({ email, password }) {
+        return supabase.auth.signUp({ email, password })
+      },
+      async signOut() {
+        return supabase.auth.signOut()
+      },
+      onAuthStateChange(callback) {
+        return supabase.auth.onAuthStateChange(callback)
+      },
+    }
+  : localAuth

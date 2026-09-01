@@ -1,15 +1,21 @@
-import OpenAI from 'openai'
+import { AzureOpenAI } from 'openai'
 
-const endpoint = process.env.AZURE_OPENAI_ENDPOINT
-const apiKey = process.env.AZURE_OPENAI_API_KEY
-const deployment = process.env.AZURE_OPENAI_DEPLOYMENT
+const rawEndpoint = process.env.AZURE_OPENAI_ENDPOINT || process.env.ENDPOINT_URL || ''
+const apiKey = process.env.AZURE_OPENAI_API_KEY || ''
+const deployment = process.env.AZURE_OPENAI_DEPLOYMENT || process.env.DEPLOYMENT_NAME || ''
+const apiVersion = process.env.AZURE_OPENAI_API_VERSION || '2025-01-01-preview'
+const normalizedEndpoint = rawEndpoint
+  .replace(/\/$/, '')
+  .replace(/\/openai\/.*$/i, '')
 
-export const isAnalysisConfigured = Boolean(endpoint && apiKey && deployment)
+export const isAnalysisConfigured = Boolean(normalizedEndpoint && apiKey && deployment)
 
 const client = isAnalysisConfigured
-  ? new OpenAI({
+  ? new AzureOpenAI({
       apiKey,
-      baseURL: `${endpoint.replace(/\/$/, '')}/openai/v1/`,
+      endpoint: normalizedEndpoint,
+      apiVersion,
+      deployment,
     })
   : null
 

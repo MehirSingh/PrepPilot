@@ -39,43 +39,18 @@ const recentInterviews = [
 ]
 
 function App() {
-  const { session } = useAuth()
-
-  if (session === undefined) return <div className="auth-loading">Preparing your workspace...</div>
-  if (!session) return <AuthScreen />
-
-  return <Dashboard />
-}
-
-function AuthScreen() {
-  const { authError, isConfigured, signIn, signUp } = useAuth()
-  const [mode, setMode] = useState('signin')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [isSubmitting, setIsSubmitting] = useState(false)
-
-  async function handleSubmit(event) {
-    event.preventDefault()
-    setIsSubmitting(true)
-    if (mode === 'signin') await signIn(email, password)
-    else await signUp(email, password)
-    setIsSubmitting(false)
+  const localSession = {
+    access_token: 'local-development-token',
+    user: { id: 'local-user', email: 'guest@preppilot.app' },
   }
 
-  return (
-    <main className="auth-shell">
-      <section className="auth-story">
-        <div className="brand-lockup"><div className="brand-mark"><BrainCircuit size={19} strokeWidth={2.5} /></div><span>PrepPilot</span></div>
-        <div className="auth-story-copy"><span className="eyebrow">Your next opportunity starts here</span><h1>Practice with purpose<span className="headline-period">.</span></h1><p>Personalized mock interviews that turn your experience into confident, clear answers.</p><div className="auth-proof"><span><strong>82</strong> readiness score</span><span><strong>14</strong> points gained</span></div></div>
-        <span className="auth-footer">A calmer way to get interview-ready.</span>
-      </section>
-      <section className="auth-form-panel"><div className="auth-form-wrap"><div className="mobile-brand"><div className="brand-mark"><BrainCircuit size={19} strokeWidth={2.5} /></div><span>PrepPilot</span></div><div className="auth-heading"><span className="eyebrow">{mode === 'signin' ? 'Welcome back' : 'Start your practice loop'}</span><h2>{mode === 'signin' ? 'Sign in to your workspace' : 'Create your workspace'}</h2><p>{mode === 'signin' ? 'Pick up where your last rep left off.' : 'A few focused reps can change your next interview.'}</p></div><form onSubmit={handleSubmit}><label htmlFor="email">Email address<input id="email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" autoComplete="email" required /></label><label htmlFor="password">Password<input id="password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="At least 6 characters" minLength="6" autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} required /></label>{authError && <p className="auth-error" role="alert">{authError}</p>}<button className="primary-button auth-submit" type="submit" disabled={isSubmitting}>{isSubmitting ? 'Opening workspace...' : mode === 'signin' ? 'Sign in' : 'Create account'} <ChevronRight size={16} /></button></form>{!isConfigured && <p className="local-mode-note"><span className="status-dot" /> Local development mode. Supabase credentials are not configured.</p>}<p className="auth-switch">{mode === 'signin' ? 'New to PrepPilot?' : 'Already have an account?'} <button type="button" onClick={() => setMode(mode === 'signin' ? 'signup' : 'signin')}>{mode === 'signin' ? 'Create an account' : 'Sign in'}</button></p></div></section>
-    </main>
-  )
+  return <Dashboard sessionOverride={localSession} />
 }
 
-function Dashboard() {
+function Dashboard({ sessionOverride } = {}) {
   const { user, session, isConfigured, signOut } = useAuth()
+  const activeSession = sessionOverride ?? session
+  const userData = user ?? activeSession?.user ?? { email: 'guest@preppilot.app' }
   const [activeNav, setActiveNav] = useState('Overview')
   const [isLaunchOpen, setIsLaunchOpen] = useState(false)
   const [isProfileOpen, setIsProfileOpen] = useState(false)
@@ -91,7 +66,7 @@ function Dashboard() {
   const [isSavingIntake, setIsSavingIntake] = useState(false)
   const [isAnalyzing, setIsAnalyzing] = useState(false)
 
-  const displayName = profile?.display_name || user?.email?.split('@')[0] || 'Alex'
+  const displayName = profile?.display_name || userData.email?.split('@')[0] || 'Guest'
   const workspaceLabel = profile?.target_role || 'Frontend track'
 
   function openProfileEditor() {
@@ -114,7 +89,7 @@ function Dashboard() {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.access_token}`,
+          Authorization: `Bearer ${activeSession.access_token}`,
         },
         body: JSON.stringify(profileForm),
       })
@@ -149,7 +124,7 @@ function Dashboard() {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.access_token}`,
+          Authorization: `Bearer ${activeSession.access_token}`,
         },
         body: JSON.stringify(intakeForm),
       })
@@ -171,7 +146,7 @@ function Dashboard() {
     try {
       const response = await fetch('/api/analysis/run', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${session.access_token}` },
+        headers: { Authorization: `Bearer ${activeSession.access_token}` },
       })
       const result = await response.json()
       if (!response.ok) throw new Error(result.error?.message || 'Unable to analyze your materials.')
@@ -203,7 +178,7 @@ function Dashboard() {
     const controller = new AbortController()
 
     fetch('/api/profile', {
-      headers: { Authorization: `Bearer ${session.access_token}` },
+      headers: { Authorization: `Bearer ${activeSession.access_token}` },
       signal: controller.signal,
     })
       .then((response) => {

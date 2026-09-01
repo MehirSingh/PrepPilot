@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { requireAuth } from '../middleware/requireAuth.js'
+import { getLocalProfile, setLocalProfile } from '../lib/localStore.js'
 
 const router = Router()
 const profileFields = ['display_name', 'target_role', 'experience_level', 'avatar_url']
@@ -13,6 +14,10 @@ const fieldLimits = {
 router.use(requireAuth)
 
 router.get('/', async (request, response) => {
+  if (request.auth.mode === 'local') {
+    return response.json({ profile: getLocalProfile(request.auth.user.id) })
+  }
+
   const { data, error } = await request.auth.client
     .from('profiles')
     .select('id, display_name, target_role, experience_level, avatar_url, created_at, updated_at')
@@ -52,6 +57,10 @@ router.patch('/', async (request, response) => {
     return response.status(422).json({
       error: { code: 'PROFILE_UPDATE_EMPTY', message: 'Provide at least one profile field.' },
     })
+  }
+
+  if (request.auth.mode === 'local') {
+    return response.json({ profile: setLocalProfile(request.auth.user.id, payload) })
   }
 
   const { data, error } = await request.auth.client

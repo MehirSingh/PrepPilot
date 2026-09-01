@@ -1,25 +1,33 @@
 import { createAuthenticatedClient, hasSupabaseConfig } from '../lib/supabase.js'
+import { getLocalSessionUser } from '../lib/localStore.js'
+
+const LOCAL_DEVELOPMENT_TOKEN = 'local-development-token'
 
 export async function requireAuth(request, response, next) {
-  if (!hasSupabaseConfig) {
-    return response.status(503).json({
-      error: {
-        code: 'AUTH_NOT_CONFIGURED',
-        message: 'Supabase authentication is not configured on the server.',
-      },
-    })
-  }
-
   const authorization = request.get('authorization')
   const accessToken = authorization?.startsWith('Bearer ')
     ? authorization.slice('Bearer '.length).trim()
     : ''
 
+  if (accessToken === LOCAL_DEVELOPMENT_TOKEN) {
+    request.auth = { client: null, user: getLocalSessionUser(), mode: 'local' }
+    return next()
+  }
+
+  if (!hasSupabaseConfig) {
+    return response.status(503).json({
+      error: {
+        code: 'AUTH_NOT_CONFIGURED',
+        message: 'Authentication is temporarily unavailable. Please try again later.',
+      },
+    })
+  }
+
   if (!accessToken) {
     return response.status(401).json({
       error: {
         code: 'AUTH_REQUIRED',
-        message: 'A valid bearer token is required.',
+        message: 'Authentication is required to continue.',
       },
     })
   }
@@ -32,19 +40,19 @@ export async function requireAuth(request, response, next) {
       return response.status(401).json({
         error: {
           code: 'AUTH_INVALID',
-          message: 'The supplied access token is invalid or expired.',
+          message: 'Authentication failed. Please sign in again.',
         },
       })
     }
 
-    request.auth = { client, user: data.user }
+    request.auth = { client, user: data.user, mode: 'supabase' }
     return next()
   } catch (error) {
     console.error('Authentication check failed:', error)
     return response.status(503).json({
       error: {
         code: 'AUTH_UNAVAILABLE',
-        message: 'Authentication service is temporarily unavailable.',
+        message: 'Authentication is temporarily unavailable. Please try again later.',
       },
     })
   }

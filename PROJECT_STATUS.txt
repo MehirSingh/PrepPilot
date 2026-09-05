@@ -1,0 +1,225 @@
+PROJECT STATUS
+==============
+
+1. TECH STACK
+--------------
+Package manifests inspected: package.json, client/package.json, server/package.json.
+Versions below are the versions declared in those manifests, including range prefixes.
+
+Root workspace (preppilot 0.1.0):
+- concurrently: ^9.2.1 (devDependency)
+
+Client (client 0.0.0):
+- @supabase/supabase-js: ^2.57.4
+- lucide-react: ^0.468.0
+- react: ^19.2.8
+- react-dom: ^19.2.8
+- @types/react: ^19.2.17 (devDependency)
+- @types/react-dom: ^19.2.3 (devDependency)
+- @vitejs/plugin-react: ^6.0.4 (devDependency)
+- oxlint: ^1.75.0 (devDependency)
+- vite: ^8.2.0 (devDependency)
+
+Server (preppilot-server 0.1.0):
+- @supabase/supabase-js: ^2.57.4
+- dotenv: ^16.6.1
+- express: ^5.1.0
+- openai: ^6.10.0
+
+2. FOLDER STRUCTURE
+--------------------
+Generated from the workspace tree, excluding node_modules, .git, and .next.
+The .agents and .claude trees are collapsed because they contain checked-in agent/tooling files; their presence and major subdirectories are shown.
+
+.
+├── .agents/
+│   ├── rules/
+│   │   ├── agent-core.mdc
+│   │   ├── contribution-standards.mdc
+│   │   ├── diagrams.mdc
+│   │   ├── grill.mdc
+│   │   ├── max-effort.mdc
+│   │   ├── prompt-amplifier.mdc
+│   │   ├── self-review.mdc
+│   │   ├── skill-forge.mdc
+│   │   └── skill-orchestration.mdc
+│   └── skills/ (many skill directories and supporting files)
+├── .claude/
+│   └── skills/ (Supabase-related skill directories and supporting files)
+├── .gitignore
+├── client/
+│   ├── .env.example
+│   ├── .gitignore
+│   ├── .oxlintrc.json
+│   ├── README.md
+│   ├── index.html
+│   ├── package.json
+│   ├── public/
+│   │   ├── favicon.svg
+│   │   └── icons.svg
+│   ├── src/
+│   │   ├── App.css
+│   │   ├── App.jsx
+│   │   ├── index.css
+│   │   ├── main.jsx
+│   │   ├── assets/
+│   │   │   ├── hero.png
+│   │   │   ├── react.svg
+│   │   │   └── vite.svg
+│   │   ├── context/
+│   │   │   ├── AuthContext.jsx
+│   │   │   ├── auth-context.js
+│   │   │   └── useAuth.js
+│   │   └── lib/
+│   │       └── auth.js
+│   └── vite.config.js
+├── package-lock.json
+├── package.json
+├── PROJECT_STATUS.txt
+├── server/
+│   ├── .env.example
+│   ├── package.json
+│   └── src/
+│       ├── server.js
+│       ├── lib/
+│       │   ├── localStore.js
+│       │   └── supabase.js
+│       ├── middleware/
+│       │   └── requireAuth.js
+│       ├── routes/
+│       │   ├── analysis.js
+│       │   ├── intake.js
+│       │   └── profile.js
+│       └── services/
+│           └── analysisService.js
+├── skills-lock.json
+├── supabase/
+│   ├── .gitignore
+│   ├── config.toml
+│   └── migrations/
+│       ├── 20260819000000_create_profiles.sql
+│       └── 20260819001000_create_candidate_intake.sql
+└── tasks/
+    └── todo.md
+
+3. ENV VARS REFERENCED
+----------------------
+Searched the entire checked-in codebase for process.env.* and import.meta.env.* references. Names only:
+
+- AZURE_OPENAI_API_KEY
+- AZURE_OPENAI_API_VERSION
+- AZURE_OPENAI_DEPLOYMENT
+- AZURE_OPENAI_ENDPOINT
+- CI
+- DEPLOYMENT_NAME
+- ENDPOINT_URL
+- EXAMPLE_API_KEY
+- HOME
+- IMPECCABLE_CONTEXT_DIR
+- IMPECCABLE_CRITIQUE_META
+- IMPECCABLE_LIVE_APPLY_EVENT_HARD_TIMEOUT_MS
+- IMPECCABLE_LIVE_APPLY_EVENT_SOFT_DEADLINE_MS
+- IMPECCABLE_LIVE_COPY_AGENT
+- IMPECCABLE_LIVE_COPY_AGENT_TIMEOUT_MS
+- IMPECCABLE_LIVE_DEBUG_EVENTS
+- IMPECCABLE_NO_UPDATE_CHECK
+- IMPECCABLE_PALETTE_SEED
+- IMPECCABLE_UPDATE_CACHE
+- IMPECCABLE_UPDATE_HOST
+- NODE_ENV
+- PORT
+- STRIPE_KEY
+- SUPABASE_ANON_KEY
+- SUPABASE_URL
+- TEMP
+- TRANSPORT
+- USERPROFILE
+- VITE_SUPABASE_ANON_KEY
+- VITE_SUPABASE_URL
+
+The agent/tooling and reference-document matches include names such as IMPECCABLE_*, EXAMPLE_API_KEY, STRIPE_KEY, HOME, USERPROFILE, TEMP, TRANSPORT, and CI. Application matches are in client/src/lib/auth.js, server/src/lib/supabase.js, server/src/server.js, and server/src/services/analysisService.js.
+
+4. API ROUTES
+-------------
+- server/src/server.js - GET /api/health returns an API status, service name, and timestamp; it also mounts the route routers and returns a JSON 404 for unknown paths.
+- server/src/routes/profile.js - GET /api/profile loads the authenticated user's profile and PATCH /api/profile validates and saves profile fields.
+- server/src/routes/intake.js - GET /api/intake loads the authenticated user's resume and job description; PATCH /api/intake validates and saves pasted resume/job-description content.
+- server/src/routes/analysis.js - POST /api/analysis/run reads saved resume and job-description materials, calls the Azure OpenAI analysis service, and persists analysis results/statuses when using Supabase.
+
+All profile, intake, and analysis routes use requireAuth. The server supports a local-development token path and a Supabase-authenticated path.
+
+5. DATABASE
+-----------
+Schema/migration files inspected:
+- supabase/migrations/20260819000000_create_profiles.sql
+- supabase/migrations/20260819001000_create_candidate_intake.sql
+
+Tables and columns:
+
+- public.profiles
+  - id uuid primary key, references auth.users(id), cascade delete
+  - display_name text
+  - target_role text
+  - experience_level text
+  - avatar_url text
+  - created_at timestamptz, required, default now()
+  - updated_at timestamptz, required, default now()
+  - RLS policies allow authenticated users to select, insert, and update only their own row.
+  - An index exists on target_role for non-null values.
+
+- public.candidate_documents
+  - id uuid primary key, default gen_random_uuid()
+  - user_id uuid required, references auth.users(id), cascade delete
+  - document_type text required, default resume, constrained to resume
+  - source text required, default paste, constrained to paste or upload
+  - file_name text
+  - content text required
+  - analysis jsonb
+  - analysis_status text required, default pending, constrained to pending, processing, complete, or failed
+  - created_at timestamptz required, default now()
+  - updated_at timestamptz required, default now()
+  - unique(user_id, document_type)
+  - RLS policies allow authenticated users to select, insert, and update only their own documents.
+  - An index exists on (user_id, updated_at desc).
+
+- public.job_descriptions
+  - id uuid primary key, default gen_random_uuid()
+  - user_id uuid required and unique, references auth.users(id), cascade delete
+  - title text
+  - content text required
+  - analysis jsonb
+  - analysis_status text required, default pending, constrained to pending, processing, complete, or failed
+  - created_at timestamptz required, default now()
+  - updated_at timestamptz required, default now()
+  - RLS policies allow authenticated users to select, insert, and update only their own job description.
+  - An index exists on (user_id, updated_at desc).
+
+The profiles migration defines public.set_updated_at(), and triggers update updated_at before updates on all three tables.
+
+6. IMPLEMENTED FEATURES
+------------------------
+- React/Vite client and Express server workspace are present.
+- PrepPilot dashboard shell exists with sidebar navigation, overview surface, progress metrics, recommended practice panel, and recent-interview rows.
+- Responsive dashboard styling and visual assets/styles exist in client/src/App.css and client/src/index.css.
+- API health check exists at GET /api/health and the dashboard displays online/offline status.
+- Supabase client configuration exists for the browser and server.
+- Supabase email/password sign-in, sign-up, session persistence, auth-state listener, and sign-out methods exist in the auth context/client adapter.
+- A local development auth fallback exists when Supabase variables are absent, using a local token and in-memory server storage.
+- Profile persistence is partially built: database migration, protected GET/PATCH API, local fallback storage, dashboard profile loading, and a Settings profile editor exist.
+- Resume and job-description text intake is partially built: database tables, protected GET/PATCH API, local fallback storage, validation, pending analysis status, and an editor modal exist.
+- Resume and job description analysis is partially built: protected POST /api/analysis/run, strict structured JSON schema, Azure OpenAI client integration, match fields, processing/complete/failed persistence, and dashboard status feedback exist.
+- The dashboard launch flow is UI-only: it opens a modal describing a 12-minute system-design interview, but the Enter interview room button only closes the modal. No interview session creation or interview-room implementation was found.
+- Navigation labels for My interviews, Progress, and Practice library exist, but their buttons only change dashboard navigation state; no separate pages or data-backed workflows were found.
+- Dashboard readiness metrics and recent interview data are static constants in client/src/App.jsx.
+- Intake currently accepts pasted text. The UI states that file uploads and structured AI extraction come next; no implemented upload handler, blob storage integration, recording, speech transcription, evaluation report, or weakness-tracking code was found.
+- No automated test files were found in the project tree; the task notes record build/lint/smoke verification but not a test suite.
+
+7. RECENT ERRORS
+-----------------
+No distinct error messages were available to report from the inspected diagnostics:
+
+- VS Code diagnostics: "No errors found."
+- Active terminal state: "No command has been run in the active terminal."
+- No browser page or browser console was visible/available in this session.
+
+Because no terminal/dev-server or browser-console error output was available, there are fewer than 10 verbatim error messages to list.

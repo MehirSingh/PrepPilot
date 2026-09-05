@@ -1,12 +1,80 @@
 import { Router } from 'express'
+import mammoth from 'mammoth'
+import multer from 'multer'
+import { PDFParse } from 'pdf-parse'
 import { requireAuth } from '../middleware/requireAuth.js'
 import { getLocalIntakeSnapshot, upsertLocalJobDescription, upsertLocalResume } from '../lib/localStore.js'
 
 const router = Router()
 const maxResumeLength = 100000
 const maxJobDescriptionLength = 50000
+const maxUploadSize = 10 * 1024 * 1024
+
+const resumeUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: maxUploadSize },
+  fileFilter: (_request, file, callback) => {
+    const extension = file.originalname.toLowerCase().split('.').pop()
+    if (extension === 'pdf' || extension === 'docx') return callback(null, true)
+
+    const error = new Error('Resume file must be a PDF or DOCX document.')
+    error.code = 'UNSUPPORTED_FILE_TYPE'
+    return callback(error)
+  },
+})
 
 router.use(requireAuth)
+
+router.post('/upload', (request, response, next) => {
+  resumeUpload.single('resume')(request, response, (error) => {
+    if (!error) return next()
+
+    if (error.code === 'LIMIT_FILE_SIZE') {
+      return response.status(413).json({
+        error: { code: 'RESUME_FILE_TOO_LARGE', message: 'Resume files must be 10 MB or smaller.' },
+      })
+    }
+
+    return response.status(422).json({
+      error: { code: error.code || 'RESUME_UPLOAD_INVALID', message: error.message || 'Unable to read the resume file.' },
+    })
+  })
+}, async (request, response) => {
+  if (!request.file) {
+    return response.status(422).json({
+      error: { code: 'RESUME_FILE_REQUIRED', message: 'Choose a PDF or DOCX resume file to upload.' },
+    })
+  }
+
+  const extension = request.file.originalname.toLowerCase().split('.').pop()
+
+  try {
+    let content
+
+    if (extension === 'pdf') {
+      const parser = new PDFParse({ data: request.file.buffer })
+      try {
+        const result = await parser.getText()
+        content = result.text
+      } finally {
+        await parser.destroy()
+      }
+    } else {
+      const result = await mammoth.extractRawText({ buffer: request.file.buffer })
+      content = result.value
+    }
+
+    const text = content?.trim()
+    if (!text) throw new Error('No readable text was found in the resume file.')
+
+    return response.json({ text, fileName: request.file.originalname })
+  } catch (error) {
+    console.error('Resume extraction failed:', error)
+    return response.status(422).json({
+      error: { code: 'RESUME_EXTRACTION_FAILED', message: 'We could not extract readable text from that resume file.' },
+    })
+  }
+})
 
 router.get('/', async (request, response) => {
   if (request.auth.mode === 'local') {

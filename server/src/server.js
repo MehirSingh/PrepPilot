@@ -2,6 +2,7 @@ import 'dotenv/config'
 import dotenv from 'dotenv'
 import express from 'express'
 import analysisRouter from './routes/analysis.js'
+import interviewRouter from './routes/interview.js'
 import intakeRouter from './routes/intake.js'
 import profileRouter from './routes/profile.js'
 
@@ -25,6 +26,7 @@ app.get('/api/health', (_request, response) => {
 app.use('/api/profile', profileRouter)
 app.use('/api/intake', intakeRouter)
 app.use('/api/analysis', analysisRouter)
+app.use('/api/interview', interviewRouter)
 
 app.use((_request, response) => {
   response.status(404).json({
